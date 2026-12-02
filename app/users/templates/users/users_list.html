@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="container py-5">
+    <h1 class="mb-4">Зареєстровані користувачі</h1>
+
+    <p class="lead">
+        Загальна кількість користувачів: <strong>{{ users_count }}</strong>
+    </p>
+
+    {% if users %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Ім'я користувача</th>
+                        <th>Email</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                        <tr>
+                            <td>{{ user.id }}</td>
+                            <td>{{ user.username }}</td>
+                            <td>{{ user.email }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>Поки що немає зареєстрованих користувачів.</p>
+    {% endif %}
+
+    <a href="{{ url_for('users.profile') }}" class="btn btn-primary">
+        Повернутися до профілю
+    </a>
+</section>
+{% endblock %}

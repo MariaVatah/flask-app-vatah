@@ -1,19 +1,25 @@
+
 from flask import (
     render_template,
     request,
     redirect,
     url_for,
     flash,
-    session,
     make_response,
     current_app
 )
 
+from flask_login import (
+    login_user,
+    logout_user,
+    login_required,
+    current_user
+)
+
+from app import db
 from app.users import users_bp
-
-
-USERNAME = "student"
-PASSWORD = "12345"
+from app.users.models import User
+from app.forms import RegistrationForm, LoginForm
 
 
 @users_bp.route("/hi/<string:name>")
@@ -39,38 +45,83 @@ def admin():
     )
 
 
+@users_bp.route("/register", methods=["GET", "POST"])
+def register():
+    if current_user.is_authenticated:
+        return redirect(url_for("users.profile"))
+
+    form = RegistrationForm()
+
+    if form.validate_on_submit():
+        existing_username = User.query.filter_by(
+            username=form.username.data.strip()
+        ).first()
+
+        existing_email = User.query.filter_by(
+            email=form.email.data.strip()
+        ).first()
+
+        if existing_username:
+            flash("Це ім'я користувача вже зайняте.", "danger")
+            return render_template("users/register.html", form=form)
+
+        if existing_email:
+            flash("Ця електронна пошта вже зареєстрована.", "danger")
+            return render_template("users/register.html", form=form)
+
+        user = User(
+            username=form.username.data.strip(),
+            email=form.email.data.strip()
+        )
+
+        user.set_password(form.password.data)
+
+        db.session.add(user)
+        db.session.commit()
+
+        login_user(user)
+
+        flash("Реєстрація успішна! Вітаємо!", "success")
+        return redirect(url_for("users.profile"))
+
+    return render_template("users/register.html", form=form)
+
+
 @users_bp.route("/login", methods=["GET", "POST"])
 def login():
-    if request.method == "POST":
-        username = request.form.get("username", "").strip()
-        password = request.form.get("password", "")
+    if current_user.is_authenticated:
+        return redirect(url_for("users.profile"))
 
-        if username == USERNAME and password == PASSWORD:
-            session["username"] = username
+    form = LoginForm()
+
+    if form.validate_on_submit():
+        user = User.query.filter_by(
+            username=form.username.data.strip()
+        ).first()
+
+        if user and user.check_password(form.password.data):
+            login_user(user)
             flash("Ви успішно увійшли в систему!", "success")
             return redirect(url_for("users.profile"))
 
         flash("Неправильний логін або пароль!", "danger")
-        return redirect(url_for("users.login"))
 
-    return render_template("users/login.html")
+    return render_template("users/login.html", form=form)
 
 
 @users_bp.route("/profile")
+@login_required
 def profile():
-    if "username" not in session:
-        flash("Спочатку увійдіть у систему!", "warning")
-        return redirect(url_for("users.login"))
-
     return render_template(
         "users/profile.html",
-        username=session["username"],
+        username=current_user.username,
         cookies=request.cookies,
         theme=request.cookies.get("theme", "dark")
     )
 
 
 @users_bp.route("/theme", methods=["POST"])
+@login_required
 def change_theme():
     theme = request.form.get("theme", "dark")
 
@@ -94,12 +145,10 @@ def change_theme():
 
     return response
 
-@users_bp.route("/cookies/add", methods=["POST"])
-def add_cookie():
-    if "username" not in session:
-        flash("Спочатку увійдіть у систему!", "warning")
-        return redirect(url_for("users.login"))
 
+@users_bp.route("/cookies/add", methods=["POST"])
+@login_required
+def add_cookie():
     key = request.form.get("key", "").strip()
     value = request.form.get("value", "")
     days = request.form.get("days", type=int)
@@ -111,13 +160,14 @@ def add_cookie():
     session_cookie_name = current_app.config.get(
         "SESSION_COOKIE_NAME",
         "session"
-)
+    )
 
     if key == session_cookie_name:
         flash("Це зарезервований ключ сесії. Виберіть інший.", "danger")
         return redirect(url_for("users.profile"))
 
     response = make_response(redirect(url_for("users.profile")))
+
     response.set_cookie(
         key,
         value,
@@ -131,11 +181,8 @@ def add_cookie():
 
 
 @users_bp.route("/cookies/delete", methods=["POST"])
+@login_required
 def delete_cookie():
-    if "username" not in session:
-        flash("Спочатку увійдіть у систему!", "warning")
-        return redirect(url_for("users.login"))
-
     key = request.form.get("key", "").strip()
 
     if not key:
@@ -163,12 +210,10 @@ def delete_cookie():
 
 
 @users_bp.route("/cookies/delete-all", methods=["POST"])
+@login_required
 def delete_all_cookies():
-    if "username" not in session:
-        flash("Спочатку увійдіть у систему!", "warning")
-        return redirect(url_for("users.login"))
-
     response = make_response(redirect(url_for("users.profile")))
+
     session_cookie_name = current_app.config.get(
         "SESSION_COOKIE_NAME",
         "session"
@@ -190,9 +235,22 @@ def delete_all_cookies():
 
 
 @users_bp.route("/logout", methods=["POST"])
+@login_required
 def logout():
-    session.pop("username", None)
+    logout_user()
 
     flash("Ви вийшли із системи.", "info")
 
     return redirect(url_for("users.login"))
+
+@users_bp.route("/users")
+@login_required
+def users_list():
+    users = User.query.order_by(User.id.asc()).all()
+    users_count = len(users)
+
+    return render_template(
+        "users/users_list.html",
+        users=users,
+        users_count=users_count
+    )

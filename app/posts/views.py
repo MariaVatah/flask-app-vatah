@@ -38,7 +38,7 @@ def create_post():
             is_active=form.enabled.data,
             posted=form.publish_date.data,
             category=PostCategory(form.category.data),
-            user_id=form.user_id.data
+            user_id=form.user_id.data or None
         )
 
         post.tags = db.session.scalars(
@@ -108,7 +108,7 @@ def update_post(id):
         post.is_active = form.enabled.data
         post.posted = form.publish_date.data
         post.category = PostCategory(form.category.data)
-        post.user_id = form.user_id.data
+        post.user_id = form.user_id.data or None
 
         post.tags = db.session.scalars(
             db.select(Tag).where(Tag.id.in_(form.tags.data))

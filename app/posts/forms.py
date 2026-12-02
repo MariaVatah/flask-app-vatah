@@ -51,8 +51,10 @@ class PostForm(FlaskForm):
 
     user_id = SelectField(
         "Автор",
-        coerce=int,
-        validators=[DataRequired()]
+        coerce=lambda value: int(value) if value else None,
+        choices=[],
+        validate_choice=False,
+        validators=[]
     )
 
     tags = SelectMultipleField(

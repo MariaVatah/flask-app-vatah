@@ -70,6 +70,10 @@ class Post(db.Model):
     def __repr__(self):
         return f"<Post {self.title}>"
 
+    @property
+    def author(self):
+        return self.user.username if self.user else "Anonymous"
+
 
 class Tag(db.Model):
     __tablename__ = "tags"
