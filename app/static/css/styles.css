@@ -773,14 +773,17 @@ body[data-theme="light"] .nav-theme-button:hover {
     border-color: #b5f36b;
 }
 
+
 .products .product-image {
     display: block;
     width: 100%;
-    height: 200px;
-    object-fit: cover;
+    height: 220px;
+    object-fit: contain;
     object-position: center;
+    background: #111713;
     border-radius: 6px;
     margin-bottom: 18px;
+    padding: 8px;
 }
 
 .product h3 {
@@ -1068,4 +1071,110 @@ body[data-theme="light"] .nav-theme-button:hover {
 
 .product-page .product-actions {
     margin-top: 20px;
+}
+
+.product-filters {
+    display: grid;
+    grid-template-columns: minmax(180px, 1.5fr) repeat(2, minmax(150px, 1fr)) auto;
+    gap: 12px;
+    align-items: center;
+    margin: 30px 0 12px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+}
+
+.product-filter-control {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 0 13px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    outline: none;
+    background: var(--bg);
+    color: var(--text);
+    font: 12px var(--sans);
+}
+
+.product-filter-control:focus {
+    border-color: var(--mint);
+    box-shadow: 0 0 0 3px #b8f36b17;
+}
+
+.product-filter-control::placeholder {
+    color: var(--muted);
+}
+
+.product-filter-control option {
+    background: var(--panel);
+    color: var(--text);
+}
+
+.product-filter-button {
+    height: 44px;
+    padding: 0 20px;
+    border: 1px solid var(--mint);
+    background: var(--mint);
+    color: var(--bg);
+    font: 700 11px var(--sans);
+    cursor: pointer;
+    transition: .2s ease;
+}
+
+.product-filter-button:hover {
+    background: #d0ff9a;
+    border-color: #d0ff9a;
+}
+
+.product-reset-link {
+    display: inline-block;
+    margin: 0 0 12px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.product-reset-link:hover {
+    color: var(--mint);
+}
+
+.product-count {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 10px 0;
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 25px;
+    margin-top: 40px;
+    padding: 20px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.pagination a {
+    color: var(--mint);
+}
+
+.pagination a:hover {
+    color: var(--text);
+}
+
+@media (max-width: 768px) {
+    .product-filters {
+        grid-template-columns: 1fr;
+    }
+
+    .product-filter-button {
+        width: 100%;
+    }
+
+    .pagination {
+        gap: 12px;
+        flex-wrap: wrap;
+    }
 }

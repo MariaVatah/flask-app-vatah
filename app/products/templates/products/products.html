@@ -14,13 +14,65 @@
     </div>
 
     <p class="contact-lead">
-        Каталог товарів із можливістю перегляду та керування.
+        Каталог товарів із можливістю пошуку, фільтрації та сортування.
     </p>
 
     <p>
         <a class="submit-button" href="{{ url_for('products.add_product') }}">
             Додати товар <span>↗</span>
         </a>
+    </p>
+
+    
+    <!-- Пошук, фільтрація та сортування -->
+    <form method="GET"
+        action="{{ url_for('products.list_products') }}"
+        class="product-filters">
+
+        <input
+            type="text"
+            name="q"
+            class="product-filter-control"
+            placeholder="Пошук товару..."
+            value="{{ search_query }}"
+        >
+
+        <select name="category" class="product-filter-control">
+            <option value="">Усі категорії</option>
+            {% for category in categories %}
+                <option value="{{ category }}"
+                    {% if selected_category == category %}selected{% endif %}>
+                    {{ category }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <select name="sort" class="product-filter-control">
+            <option value="">Без сортування</option>
+            <option value="price_asc" {% if sort_by == "price_asc" %}selected{% endif %}>
+                Спочатку дешевші
+            </option>
+            <option value="price_desc" {% if sort_by == "price_desc" %}selected{% endif %}>
+                Спочатку дорожчі
+            </option>
+            <option value="name" {% if sort_by == "name" %}selected{% endif %}>
+                За назвою
+            </option>
+        </select>
+
+        <button type="submit" class="product-filter-button">
+            Застосувати
+        </button>
+    </form>
+
+    <a href="{{ url_for('products.list_products') }}"
+    class="product-reset-link">
+        Скинути фільтри
+    </a>
+
+
+    <p class="product-count">
+        Знайдено товарів: <strong>{{ total_products }}</strong>
     </p>
 
     <div class="products">
@@ -43,9 +95,7 @@
                 {% endif %}
 
                 <h3>{{ product.name }}</h3>
-
                 <p>{{ product.content }}</p>
-
                 <p><strong>Категорія:</strong> {{ product.category }}</p>
                 <p><strong>Ціна:</strong> {{ "%.2f"|format(product.price|float) }}</p>
                 <p><strong>Кількість:</strong> {{ product.quantity }}</p>
@@ -56,8 +106,32 @@
                 </a>
             </article>
         {% else %}
-            <p>Поки що товарів немає. Додайте перший товар!</p>
+            <p>За вашим запитом товарів не знайдено.</p>
         {% endfor %}
     </div>
+
+    {% if total_pages > 1 %}
+        <div class="pagination">
+            {% if page > 1 %}
+                <a href="{{ url_for('products.list_products',
+                    page=page-1, q=search_query,
+                    category=selected_category, sort=sort_by) }}">
+                    ← Попередня
+                </a>
+            {% endif %}
+
+            <span>
+                Сторінка {{ page }} із {{ total_pages }}
+            </span>
+
+            {% if page < total_pages %}
+                <a href="{{ url_for('products.list_products',
+                    page=page+1, q=search_query,
+                    category=selected_category, sort=sort_by) }}">
+                    Наступна →
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
 </section>
 {% endblock %}

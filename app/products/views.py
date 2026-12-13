@@ -1,12 +1,14 @@
 from datetime import datetime
 from decimal import Decimal
+from math import ceil
 
 from flask import (
     render_template,
     abort,
     flash,
     redirect,
-    url_for
+    url_for,
+    request
 )
 
 from app.products import products_bp
@@ -14,14 +16,66 @@ from app.products.database import products_table, metadata_table, ProductQuery
 from app.products.forms import ProductForm
 from app.products.utils import save_product_image
 
+
 @products_bp.route("/product")
 @products_bp.route("/products/")
 def list_products():
     products = products_table.all()
 
+    search_query = request.args.get("q", "").strip().lower()
+
+    if search_query:
+        products = [
+            product for product in products
+            if search_query in product["name"].lower()
+        ]
+
+    selected_category = request.args.get("category", "")
+
+    if selected_category:
+        products = [
+            product for product in products
+            if product["category"] == selected_category
+        ]
+
+    sort_by = request.args.get("sort", "")
+
+    if sort_by == "price_asc":
+        products.sort(key=lambda product: Decimal(product["price"]))
+    elif sort_by == "price_desc":
+        products.sort(
+            key=lambda product: Decimal(product["price"]),
+            reverse=True
+        )
+    elif sort_by == "name":
+        products.sort(key=lambda product: product["name"].lower())
+
+    per_page = 6
+    page = request.args.get("page", 1, type=int)
+    page = max(page, 1)
+
+    total_products = len(products)
+    total_pages = ceil(total_products / per_page)
+
+    products = products[
+        (page - 1) * per_page : page * per_page
+    ]
+
+    categories = sorted({
+        product["category"]
+        for product in products_table.all()
+    })
+
     return render_template(
         "products/products.html",
-        products=products
+        products=products,
+        categories=categories,
+        search_query=search_query,
+        selected_category=selected_category,
+        sort_by=sort_by,
+        page=page,
+        total_pages=total_pages,
+        total_products=total_products
     )
 
 @products_bp.route("/product/add", methods=["GET", "POST"])
