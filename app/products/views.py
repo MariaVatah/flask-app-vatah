@@ -15,10 +15,10 @@ from flask_login import current_user, login_required
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import db
-from app.products.models import CartItem
+from app.products.models import CartItem, Order, OrderItem
 from app.products import products_bp
 from app.products.database import products_table, metadata_table, ProductQuery
-from app.products.forms import ProductForm
+from app.products.forms import ProductForm, CheckoutForm
 from app.products.utils import save_product_image
 
 
@@ -387,3 +387,156 @@ def remove_cart_item(cart_item_id):
 
     return redirect(url_for("products.view_cart"))
 
+@products_bp.route("/checkout", methods=["GET", "POST"])
+@login_required
+def checkout():
+    form = CheckoutForm()
+
+    form.customer_name.data = (
+        form.customer_name.data or current_user.username
+    )
+    form.email.data = form.email.data or current_user.email
+
+    cart_items = CartItem.query.filter_by(
+        user_id=current_user.id
+    ).all()
+
+    if not cart_items:
+        flash("Ваш кошик порожній.", "error")
+        return redirect(url_for("products.view_cart"))
+
+    cart_products = []
+    total_price = Decimal("0.00")
+
+    for cart_item in cart_items:
+        product = products_table.get(
+            lambda item: item["id"] == cart_item.product_id
+        )
+
+        if product is None:
+            flash("Один із товарів більше недоступний.", "error")
+            return redirect(url_for("products.view_cart"))
+
+        if cart_item.quantity > product["quantity"]:
+            flash(
+                f"Недостатньо товару «{product['name']}» на складі.",
+                "error"
+            )
+            return redirect(url_for("products.view_cart"))
+
+        price = Decimal(product["price"])
+        subtotal = price * cart_item.quantity
+        total_price += subtotal
+
+        cart_products.append({
+            "cart_item": cart_item,
+            "product": product,
+            "price": price,
+            "subtotal": subtotal
+        })
+
+    if form.validate_on_submit():
+        updated_quantities = []
+
+        try:
+            order = Order(
+                user_id=current_user.id,
+                customer_name=form.customer_name.data,
+                email=form.email.data,
+                phone=form.phone.data,
+                shipping_address=form.shipping_address.data,
+                comment=form.comment.data,
+                total_price=total_price,
+                status="new"
+            )
+
+            for item in cart_products:
+                product = item["product"]
+
+                order.items.append(
+                    OrderItem(
+                        product_id=product["id"],
+                        product_name=product["name"],
+                        unit_price=item["price"],
+                        quantity=item["cart_item"].quantity,
+                        image=product.get("image", "")
+                    )
+                )
+
+            db.session.add(order)
+
+            for item in cart_products:
+                product = item["product"]
+                old_quantity = product["quantity"]
+                new_quantity = old_quantity - item["cart_item"].quantity
+
+                products_table.update(
+                    {"quantity": new_quantity},
+                    lambda p, pid=product["id"]: p["id"] == pid
+                )
+
+                updated_quantities.append((product["id"], old_quantity))
+
+            db.session.flush()
+
+            for item in cart_items:
+                db.session.delete(item)
+
+            db.session.commit()
+
+            flash(
+                f"Замовлення №{order.id} успішно оформлено!",
+                "success"
+            )
+
+            return redirect(
+                url_for("products.order_detail", order_id=order.id)
+            )
+
+        except Exception:
+            db.session.rollback()
+
+            for product_id, old_quantity in updated_quantities:
+                products_table.update(
+                    {"quantity": old_quantity},
+                    lambda p, pid=product_id: p["id"] == pid
+                )
+
+            flash(
+                "Не вдалося оформити замовлення. Спробуйте ще раз.",
+                "error"
+            )
+
+    return render_template(
+        "products/checkout.html",
+        form=form,
+        cart_products=cart_products,
+        total_price=total_price
+    )
+
+
+@products_bp.route("/orders")
+@login_required
+def order_history():
+    orders = Order.query.filter_by(
+        user_id=current_user.id
+    ).order_by(Order.created_at.desc()).all()
+
+    return render_template(
+        "products/orders.html",
+        orders=orders
+    )
+
+
+@products_bp.route("/orders/<int:order_id>")
+@login_required
+def order_detail(order_id):
+    order = Order.query.filter_by(
+        id=order_id,
+        user_id=current_user.id
+    ).first_or_404()
+
+    return render_template(
+        "products/order_detail.html",
+        order=order
+    )

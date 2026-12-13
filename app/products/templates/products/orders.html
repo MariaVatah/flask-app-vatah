@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Історія замовлень{% endblock %}
+
+{% block content %}
+<section class="contact-page">
+
+    <p class="eyebrow">
+        <span class="status-dot"></span>
+        МАГАЗИН / ІСТОРІЯ
+    </p>
+
+    <div class="contact-heading-row">
+        <h1>Мої<br><span class="headline-accent">замовлення.</span></h1>
+        <div class="contact-number mono">
+            {{ orders|length }} — ORDERS
+        </div>
+    </div>
+
+    {% if orders %}
+
+        <div class="cart-list">
+            {% for order in orders %}
+                <article class="cart-item">
+                    <div class="cart-item-content">
+
+                        <div class="cart-item-heading">
+                            <div>
+                                <span class="cart-item-category">
+                                    Замовлення №{{ order.id }}
+                                </span>
+                                <h3>{{ order.customer_name }}</h3>
+                            </div>
+
+                            <strong>
+                                {{ "%.2f"|format(order.total_price) }} грн
+                            </strong>
+                        </div>
+
+                        <p class="cart-unit-price">
+                            Дата:
+                            {{ order.created_at.strftime("%d.%m.%Y %H:%M") }}
+                        </p>
+
+                        <p class="cart-unit-price">
+                            Статус: <strong>{{ order.status }}</strong>
+                        </p>
+
+                        <a
+                            class="cart-view-link"
+                            href="{{ url_for('products.order_detail', order_id=order.id) }}"
+                        >
+                            Детальніше про замовлення →
+                        </a>
+
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+
+    {% else %}
+
+        <div class="cart-empty">
+            <h2>Замовлень поки немає</h2>
+            <p>Тут відображатимуться всі твої покупки.</p>
+
+            <a
+                class="cart-continue-button"
+                href="{{ url_for('products.list_products') }}"
+            >
+                Перейти до каталогу →
+            </a>
+        </div>
+
+    {% endif %}
+
+</section>
+{% endblock %}

@@ -22,6 +22,12 @@ class User(UserMixin, db.Model):
         cascade="all, delete-orphan"
     )
 
+    orders = db.relationship(
+        "Order",
+        back_populates="user",
+        cascade="all, delete-orphan"
+    )
+
     def set_password(self, password):
         self.password = bcrypt.generate_password_hash(password).decode("utf-8")
 

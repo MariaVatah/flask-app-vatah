@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Оформлення замовлення{% endblock %}
+
+{% block content %}
+<section class="contact-page checkout-page">
+
+    <p class="eyebrow">
+        <span class="status-dot"></span>
+        МАГАЗИН / ОФОРМЛЕННЯ
+    </p>
+
+    <div class="contact-heading-row">
+        <h1>Ваше<br><span class="headline-accent">замовлення.</span></h1>
+    </div>
+
+    <div class="checkout-layout">
+
+        <div class="checkout-form-panel">
+
+            <div class="checkout-section-heading">
+                <span class="mono">01 / DELIVERY</span>
+                <h2>Дані для доставки</h2>
+            </div>
+
+            <form method="POST" class="checkout-form">
+                {{ form.hidden_tag() }}
+
+                <div class="checkout-field">
+                    {{ form.customer_name.label(class="checkout-label") }}
+                    {{ form.customer_name(class="checkout-input", placeholder="Ім'я та прізвище") }}
+                    {% for error in form.customer_name.errors %}
+                        <small class="checkout-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+
+                <div class="checkout-field">
+                    {{ form.email.label(class="checkout-label") }}
+                    {{ form.email(class="checkout-input", placeholder="example@email.com") }}
+                    {% for error in form.email.errors %}
+                        <small class="checkout-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+
+                <div class="checkout-field">
+                    {{ form.phone.label(class="checkout-label") }}
+                    {{ form.phone(class="checkout-input", placeholder="+380...") }}
+                    {% for error in form.phone.errors %}
+                        <small class="checkout-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+
+                <div class="checkout-field">
+                    {{ form.shipping_address.label(class="checkout-label") }}
+                    {{ form.shipping_address(class="checkout-input", placeholder="Місто, вулиця, будинок, квартира") }}
+                    {% for error in form.shipping_address.errors %}
+                        <small class="checkout-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+
+                <div class="checkout-field">
+                    {{ form.comment.label(class="checkout-label") }}
+                    {{ form.comment(class="checkout-input checkout-textarea", rows="3", placeholder="Додаткова інформація (необов'язково)") }}
+                </div>
+
+                <div class="checkout-actions">
+                    <a
+                        class="cart-back-button"
+                        href="{{ url_for('products.view_cart') }}"
+                    >
+                        ← Повернутися до кошика
+                    </a>
+
+                    {{ form.submit(class="checkout-submit", value="Підтвердити замовлення →") }}
+                </div>
+
+            </form>
+        </div>
+
+        <aside class="checkout-summary">
+
+            <div class="checkout-section-heading">
+                <span class="mono">02 / SUMMARY</span>
+                <h2>Ваш кошик</h2>
+            </div>
+
+            <div class="checkout-products">
+                {% for item in cart_products %}
+                    <div class="checkout-product">
+                        <div class="checkout-product-info">
+                            <span class="checkout-product-name">
+                                {{ item.product.name }}
+                            </span>
+                            <span class="checkout-product-quantity">
+                                Кількість: {{ item.cart_item.quantity }}
+                            </span>
+                        </div>
+
+                        <strong class="checkout-product-price">
+                            {{ "%.2f"|format(item.subtotal) }} грн
+                        </strong>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="checkout-total">
+                <span>Разом</span>
+                <strong>{{ "%.2f"|format(total_price) }} грн</strong>
+            </div>
+
+        </aside>
+
+    </div>
+
+</section>
+{% endblock %}

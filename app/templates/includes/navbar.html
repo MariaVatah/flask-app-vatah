@@ -37,20 +37,25 @@
           Кошик <span>04</span>
         </a>
 
+        <a class="nav-link-custom {% if request.endpoint in ['products.order_history', 'products.order_detail'] %}active{% endif %}"
+          href="{{ url_for('products.order_history') }}">
+            Замовлення <span>05</span>
+        </a>
+
         <a class="nav-link-custom {% if request.endpoint == 'users.profile' %}active{% endif %}"
            href="{{ url_for('users.profile') }}">
-          Профіль <span>05</span>
+          Профіль <span>06</span>
         </a>
         <a class="nav-link-custom {% if request.endpoint == 'users.users_list' %}active{% endif %}"
           href="{{ url_for('users.users_list') }}">
-          Користувачі <span>06</span>
+          Користувачі <span>07</span>
         </a>
 
         <form method="POST"
               action="{{ url_for('users.logout') }}"
               class="d-inline">
           <button type="submit" class="nav-link-custom nav-logout">
-            Вийти <span>07</span>
+            Вийти <span>08</span>
           </button>
         </form>
 

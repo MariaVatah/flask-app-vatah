@@ -8,12 +8,14 @@ from wtforms import (
     IntegerField,
     SubmitField
 )
+
 from wtforms.validators import (
     DataRequired,
     InputRequired,
     Length,
     NumberRange,
-    ValidationError
+    ValidationError,
+    Email
 )
 
 
@@ -97,3 +99,51 @@ class ProductForm(FlaskForm):
     )
 
     submit = SubmitField("Зберегти товар")
+
+class CheckoutForm(FlaskForm):
+    customer_name = StringField(
+        "Ім'я та прізвище",
+        validators=[
+            DataRequired(message="Введіть ім'я та прізвище."),
+            Length(
+                min=2,
+                max=120,
+                message="Ім'я повинно містити від 2 до 120 символів."
+            )
+        ]
+    )
+
+    email = StringField(
+        "Електронна пошта",
+        validators=[
+            DataRequired(message="Введіть електронну пошту."),
+            Email(message="Введіть коректну електронну пошту."),
+            Length(max=120)
+        ]
+    )
+
+    phone = StringField(
+        "Номер телефону",
+        validators=[
+            DataRequired(message="Введіть номер телефону."),
+            Length(
+                min=10,
+                max=30,
+                message="Перевірте номер телефону."
+            )
+        ]
+    )
+
+    shipping_address = StringField(
+        "Адреса доставки",
+        validators=[
+            DataRequired(message="Введіть адресу доставки."),
+            Length(max=300)
+        ]
+    )
+
+    comment = TextAreaField(
+        "Коментар до замовлення"
+    )
+
+    submit = SubmitField("Підтвердити замовлення")

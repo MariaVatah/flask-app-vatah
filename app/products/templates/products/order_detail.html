@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Замовлення №{{ order.id }}{% endblock %}
+
+{% block content %}
+<section class="contact-page order-detail-page">
+
+    <p class="eyebrow">
+        <span class="status-dot"></span>
+        МАГАЗИН / ЗАМОВЛЕННЯ
+    </p>
+
+    <div class="contact-heading-row">
+        <h1>Замовлення<br><span class="headline-accent">№{{ order.id }}.</span></h1>
+
+        <span class="order-status">
+            {{ order.status }}
+        </span>
+    </div>
+
+    <!-- Інформація про замовлення -->
+    <section class="order-info-panel">
+
+        <div class="order-section-heading">
+            <span class="mono">01 / DETAILS</span>
+            <h2>Інформація про замовлення</h2>
+        </div>
+
+        <div class="order-info-grid">
+
+            <div class="order-info-item">
+                <span>Покупець</span>
+                <strong>{{ order.customer_name }}</strong>
+            </div>
+
+            <div class="order-info-item">
+                <span>Електронна пошта</span>
+                <strong>{{ order.email }}</strong>
+            </div>
+
+            <div class="order-info-item">
+                <span>Номер телефону</span>
+                <strong>{{ order.phone }}</strong>
+            </div>
+
+            <div class="order-info-item">
+                <span>Статус замовлення</span>
+                <strong>{{ order.status }}</strong>
+            </div>
+
+            <div class="order-info-item order-info-wide">
+                <span>Адреса доставки</span>
+                <strong>{{ order.shipping_address }}</strong>
+            </div>
+
+            <div class="order-info-item">
+                <span>Дата оформлення</span>
+                <strong>{{ order.created_at.strftime("%d.%m.%Y о %H:%M") }}</strong>
+            </div>
+
+            {% if order.comment %}
+                <div class="order-info-item order-info-wide">
+                    <span>Коментар до замовлення</span>
+                    <strong>{{ order.comment }}</strong>
+                </div>
+            {% endif %}
+
+        </div>
+    </section>
+
+    <!-- Товари -->
+    <section class="order-products-section">
+
+        <div class="order-section-heading">
+            <span class="mono">02 / PRODUCTS</span>
+            <h2>Товари в замовленні</h2>
+        </div>
+
+        <div class="order-products-list">
+
+            {% for item in order.items %}
+                <article class="order-product-card">
+
+                    <div class="order-product-image">
+                        {% if item.image %}
+                            <img
+                                src="{{ url_for('products.static', filename=item.image) }}"
+                                alt="{{ item.product_name }}"
+                                onerror="this.style.display='none';"
+                            >
+                        {% else %}
+                            <span>Немає фото</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="order-product-info">
+                        <span class="mono">PRODUCT / {{ loop.index }}</span>
+
+                        <h3>{{ item.product_name }}</h3>
+
+                        <p>
+                            {{ "%.2f"|format(item.unit_price) }} грн
+                            <span>× {{ item.quantity }} шт.</span>
+                        </p>
+                    </div>
+
+                    <div class="order-product-subtotal">
+                        <span>Сума</span>
+                        <strong>{{ "%.2f"|format(item.subtotal) }} грн</strong>
+                    </div>
+
+                </article>
+            {% endfor %}
+
+        </div>
+    </section>
+
+    <!-- Загальна сума -->
+    <div class="order-total-panel">
+        <span>Загальна сума замовлення</span>
+        <strong>{{ "%.2f"|format(order.total_price) }} грн</strong>
+    </div>
+
+    <a class="order-back-link" href="{{ url_for('products.order_history') }}">
+        ← Повернутися до історії замовлень
+    </a>
+
+</section>
+{% endblock %}
