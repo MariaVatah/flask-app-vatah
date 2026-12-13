@@ -101,9 +101,44 @@
                 <p><strong>Кількість:</strong> {{ product.quantity }}</p>
                 <p><strong>Дата додавання:</strong> {{ product.created_at }}</p>
 
-                <a href="{{ url_for('products.detail_product', product_id=product.id) }}">
-                    Детальніше →
-                </a>
+                <div class="product-card-actions">
+
+                    <a
+                        class="product-details-button"
+                        href="{{ url_for('products.detail_product', product_id=product.id) }}"
+                    >
+                        Детальніше →
+                    </a>
+
+                    {% if product.quantity > 0 %}
+                        {% if current_user.is_authenticated %}
+                            <form
+                                method="POST"
+                                action="{{ url_for('products.add_to_cart', product_id=product.id) }}"
+                                class="product-card-cart-form"
+                            >
+                                <input type="hidden" name="quantity" value="1">
+                                <input type="hidden" name="source" value="catalog">
+
+                                <button type="submit" class="product-buy-button">
+                                    До кошика +
+                                </button>
+                            </form>
+                        {% else %}
+                            <a
+                                class="product-buy-button"
+                                href="{{ url_for('users.login') }}"
+                            >
+                                Увійти для покупки
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <span class="product-out-of-stock">
+                            Немає в наявності
+                        </span>
+                    {% endif %}
+
+                </div>
             </article>
         {% else %}
             <p>За вашим запитом товарів не знайдено.</p>

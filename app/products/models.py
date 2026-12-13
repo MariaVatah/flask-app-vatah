@@ -47,3 +47,39 @@ class Product(db.Model):
 
     def __repr__(self):
         return f"<Product {self.name}: ${self.price}>"
+
+
+class CartItem(db.Model):
+    __tablename__ = "cart_items"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=False
+    )
+
+    product_id = db.Column(db.Integer, nullable=False)
+
+    quantity = db.Column(
+        db.Integer,
+        nullable=False,
+        default=1
+    )
+
+    user = db.relationship(
+        "User",
+        back_populates="cart_items"
+    )
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "user_id",
+            "product_id",
+            name="uq_cart_user_product"
+        ),
+    )
+
+    def __repr__(self):
+        return f"<CartItem user={self.user_id} product={self.product_id}>"

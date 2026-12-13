@@ -11,6 +11,11 @@ from flask import (
     request
 )
 
+from flask_login import current_user, login_required
+from sqlalchemy.exc import SQLAlchemyError
+
+from app import db
+from app.products.models import CartItem
 from app.products import products_bp
 from app.products.database import products_table, metadata_table, ProductQuery
 from app.products.forms import ProductForm
@@ -225,3 +230,160 @@ def detail_product(product_id):
         "products/detail_product.html",
         product=product
     )
+
+@products_bp.route(
+    "/product/<int:product_id>/add-to-cart",
+    methods=["POST"]
+)
+@login_required
+def add_to_cart(product_id):
+    from_catalog = request.form.get("source") == "catalog"
+
+    def return_to_source():
+        if from_catalog:
+            return redirect(url_for("products.list_products"))
+
+        return redirect(
+            url_for("products.detail_product", product_id=product_id)
+        )
+       
+    product = products_table.get(
+        lambda item: item["id"] == product_id
+    )
+
+    if product is None:
+        abort(404)
+
+    quantity = request.form.get("quantity", type=int)
+
+    if quantity is None or quantity < 1:
+        flash("Вкажіть коректну кількість товару.", "error")
+        return return_to_source()
+
+    cart_item = CartItem.query.filter_by(
+        user_id=current_user.id,
+        product_id=product_id
+    ).first()
+
+    current_quantity = cart_item.quantity if cart_item else 0
+
+    if current_quantity + quantity > product["quantity"]:
+        flash(
+            f"Недостатньо товару на складі. Доступно: "
+            f"{product['quantity'] - current_quantity} шт.",
+            "error"
+        )
+        return return_to_source()
+
+    try:
+        if cart_item:
+            cart_item.quantity += quantity
+        else:
+            cart_item = CartItem(
+                user_id=current_user.id,
+                product_id=product_id,
+                quantity=quantity
+            )
+            db.session.add(cart_item)
+
+        db.session.commit()
+
+        flash("Товар додано до кошика!", "success")
+
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Не вдалося додати товар до кошика.", "error")
+
+    return return_to_source()
+
+@products_bp.route("/cart")
+@login_required
+def view_cart():
+    cart_items = CartItem.query.filter_by(
+        user_id=current_user.id
+    ).all()
+
+    cart_products = []
+    total_price = Decimal("0.00")
+
+    for cart_item in cart_items:
+        product = products_table.get(
+            lambda item: item["id"] == cart_item.product_id
+        )
+
+        if product is None:
+            db.session.delete(cart_item)
+            continue
+
+        subtotal = Decimal(product["price"]) * cart_item.quantity
+        total_price += subtotal
+
+        cart_products.append({
+            "cart_item": cart_item,
+            "product": product,
+            "subtotal": subtotal
+        })
+
+    db.session.commit()
+
+    return render_template(
+        "products/cart.html",
+        cart_products=cart_products,
+        total_price=total_price
+    )
+
+@products_bp.route(
+    "/cart/update/<int:cart_item_id>",
+    methods=["POST"]
+)
+@login_required
+def update_cart_item(cart_item_id):
+    cart_item = CartItem.query.filter_by(
+        id=cart_item_id,
+        user_id=current_user.id
+    ).first_or_404()
+
+    product = products_table.get(
+        lambda item: item["id"] == cart_item.product_id
+    )
+
+    if product is None:
+        db.session.delete(cart_item)
+        db.session.commit()
+        flash("Товар більше не доступний у каталозі.", "error")
+        return redirect(url_for("products.view_cart"))
+
+    quantity = request.form.get("quantity", type=int)
+
+    if quantity is None or quantity < 1:
+        flash("Кількість повинна бути не меншою за 1.", "error")
+    elif quantity > product["quantity"]:
+        flash(
+            f"На складі доступно лише {product['quantity']} шт.",
+            "error"
+        )
+    else:
+        cart_item.quantity = quantity
+        db.session.commit()
+        flash("Кількість товару оновлено.", "success")
+
+    return redirect(url_for("products.view_cart"))
+
+@products_bp.route(
+    "/cart/remove/<int:cart_item_id>",
+    methods=["POST"]
+)
+@login_required
+def remove_cart_item(cart_item_id):
+    cart_item = CartItem.query.filter_by(
+        id=cart_item_id,
+        user_id=current_user.id
+    ).first_or_404()
+
+    db.session.delete(cart_item)
+    db.session.commit()
+
+    flash("Товар видалено з кошика.", "success")
+
+    return redirect(url_for("products.view_cart"))
+

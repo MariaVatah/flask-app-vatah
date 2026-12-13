@@ -54,6 +54,32 @@
                     <span class="status-dot"></span>
                     Є в наявності — {{ product.quantity }} шт.
                 </div>
+                
+                {% if product.quantity > 0 %}
+                    <form
+                        method="POST"
+                        action="{{ url_for('products.add_to_cart', product_id=product.id) }}"
+                        class="add-to-cart-form"
+                    >
+                        <label for="cart-quantity">Кількість:</label>
+
+                        <input
+                            type="number"
+                            id="cart-quantity"
+                            name="quantity"
+                            value="1"
+                            min="1"
+                            max="{{ product.quantity }}"
+                            required
+                        >
+
+                        <button type="submit" class="submit-button">
+                            Додати в кошик
+                        </button>
+                    </form>
+                {% else %}
+                    <p class="product-stock">Товару немає в наявності</p>
+                {% endif %}
 
                 <div class="product-meta">
                     <div>

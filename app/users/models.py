@@ -16,6 +16,12 @@ class User(UserMixin, db.Model):
         cascade="all, delete-orphan"
     )
 
+    cart_items = db.relationship(
+        "CartItem",
+        back_populates="user",
+        cascade="all, delete-orphan"
+    )
+
     def set_password(self, password):
         self.password = bcrypt.generate_password_hash(password).decode("utf-8")
 
