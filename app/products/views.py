@@ -17,10 +17,16 @@ from sqlalchemy.exc import SQLAlchemyError
 from app import db
 from app.products.models import CartItem, Order, OrderItem
 from app.products import products_bp
-from app.products.database import products_table, metadata_table, ProductQuery
-from app.products.forms import ProductForm, CheckoutForm
+from app.products.database import (
+    products_table,
+    metadata_table,
+    categories_table,
+    ProductQuery
+)
+from app.products.forms import ProductForm, CheckoutForm, CategoryForm
 from app.products.utils import save_product_image
-from app.users.decorators import admin_required
+from app.users.decorators import admin_required, customer_required
+from app.products.email import send_order_confirmation, send_order_status_update
 
 @products_bp.route("/product")
 @products_bp.route("/products/")
@@ -66,10 +72,15 @@ def list_products():
         (page - 1) * per_page : page * per_page
     ]
 
-    categories = sorted({
-        product["category"]
-        for product in products_table.all()
-    })
+    categories = sorted(
+        categories_table.all(),
+        key=lambda category: category["name"].lower()
+    )
+
+    category_names = {
+        category["value"]: category["name"]
+        for category in categories
+    }
 
     return render_template(
         "products/products.html",
@@ -80,6 +91,7 @@ def list_products():
         sort_by=sort_by,
         page=page,
         total_pages=total_pages,
+        category_names=category_names,
         total_products=total_products
     )
 
@@ -238,7 +250,7 @@ def detail_product(product_id):
     "/product/<int:product_id>/add-to-cart",
     methods=["POST"]
 )
-@login_required
+@customer_required
 def add_to_cart(product_id):
     from_catalog = request.form.get("source") == "catalog"
 
@@ -290,7 +302,6 @@ def add_to_cart(product_id):
             db.session.add(cart_item)
 
         db.session.commit()
-
         flash("Товар додано до кошика!", "success")
 
     except SQLAlchemyError:
@@ -300,7 +311,7 @@ def add_to_cart(product_id):
     return return_to_source()
 
 @products_bp.route("/cart")
-@login_required
+@customer_required
 def view_cart():
     cart_items = CartItem.query.filter_by(
         user_id=current_user.id
@@ -339,7 +350,7 @@ def view_cart():
     "/cart/update/<int:cart_item_id>",
     methods=["POST"]
 )
-@login_required
+@customer_required
 def update_cart_item(cart_item_id):
     cart_item = CartItem.query.filter_by(
         id=cart_item_id,
@@ -376,7 +387,7 @@ def update_cart_item(cart_item_id):
     "/cart/remove/<int:cart_item_id>",
     methods=["POST"]
 )
-@login_required
+@customer_required
 def remove_cart_item(cart_item_id):
     cart_item = CartItem.query.filter_by(
         id=cart_item_id,
@@ -391,7 +402,7 @@ def remove_cart_item(cart_item_id):
     return redirect(url_for("products.view_cart"))
 
 @products_bp.route("/checkout", methods=["GET", "POST"])
-@login_required
+@customer_required
 def checkout():
     form = CheckoutForm()
 
@@ -486,6 +497,7 @@ def checkout():
                 db.session.delete(item)
 
             db.session.commit()
+            send_order_confirmation(order)
 
             flash(
                 f"Замовлення №{order.id} успішно оформлено!",
@@ -519,7 +531,7 @@ def checkout():
 
 
 @products_bp.route("/orders")
-@login_required
+@customer_required
 def order_history():
     orders = Order.query.filter_by(
         user_id=current_user.id
@@ -587,8 +599,12 @@ def update_order_status(order_id):
         flash("Некоректний статус замовлення.", "error")
         return redirect(url_for("products.admin_orders"))
 
+    old_status = order.status
     order.status = new_status
     db.session.commit()
+
+    if old_status != new_status:
+        send_order_status_update(order)
 
     flash(
         f"Статус замовлення №{order.id} оновлено.",
@@ -596,3 +612,149 @@ def update_order_status(order_id):
     )
 
     return redirect(url_for("products.admin_orders"))
+
+@products_bp.route("/admin/categories")
+@admin_required
+def admin_categories():
+    categories = sorted(
+        categories_table.all(),
+        key=lambda category: category["name"].lower()
+    )
+
+    return render_template(
+        "products/admin_categories.html",
+        categories=categories
+    )
+
+
+@products_bp.route("/admin/categories/add", methods=["GET", "POST"])
+@admin_required
+def add_category():
+    form = CategoryForm()
+
+    if form.validate_on_submit():
+        value = form.value.data.strip().lower()
+        name = form.name.data.strip()
+
+        existing_value = categories_table.get(
+            lambda category: category["value"] == value
+        )
+
+        existing_name = categories_table.get(
+            lambda category: category["name"].lower() == name.lower()
+        )
+
+        if existing_value:
+            flash("Категорія з таким ідентифікатором уже існує.", "error")
+        elif existing_name:
+            flash("Категорія з такою назвою вже існує.", "error")
+        else:
+            categories_table.insert({
+                "value": value,
+                "name": name
+            })
+
+            flash("Категорію успішно додано!", "success")
+            return redirect(url_for("products.admin_categories"))
+
+    return render_template(
+        "products/category_form.html",
+        form=form,
+        title="Додати категорію"
+    )
+
+
+@products_bp.route(
+    "/admin/categories/<string:category_value>/edit",
+    methods=["GET", "POST"]
+)
+@admin_required
+def edit_category(category_value):
+    category = categories_table.get(
+        lambda item: item["value"] == category_value
+    )
+
+    if category is None:
+        abort(404)
+
+    form = CategoryForm()
+
+    if form.validate_on_submit():
+        value = form.value.data.strip().lower()
+        name = form.name.data.strip()
+
+        existing_value = categories_table.get(
+            lambda item: (
+                item["value"] == value
+                and item["value"] != category_value
+            )
+        )
+
+        existing_name = categories_table.get(
+            lambda item: (
+                item["name"].lower() == name.lower()
+                and item["value"] != category_value
+            )
+        )
+
+        if existing_value:
+            flash("Категорія з таким ідентифікатором уже існує.", "error")
+        elif existing_name:
+            flash("Категорія з такою назвою вже існує.", "error")
+        else:
+            categories_table.update(
+                {"value": value, "name": name},
+                lambda item: item["value"] == category_value
+            )
+
+            # Оновлюємо категорію в усіх товарах, якщо змінився ідентифікатор.
+            if value != category_value:
+                products_table.update(
+                    {"category": value},
+                    lambda product: product["category"] == category_value
+                )
+
+            flash("Категорію успішно оновлено!", "success")
+            return redirect(url_for("products.admin_categories"))
+
+    elif not form.is_submitted():
+        form.name.data = category["name"]
+        form.value.data = category["value"]
+
+    return render_template(
+        "products/category_form.html",
+        form=form,
+        title="Редагувати категорію"
+    )
+
+
+@products_bp.route(
+    "/admin/categories/<string:category_value>/delete",
+    methods=["POST"]
+)
+@admin_required
+def delete_category(category_value):
+    category = categories_table.get(
+        lambda item: item["value"] == category_value
+    )
+
+    if category is None:
+        abort(404)
+
+    linked_products = products_table.search(
+        lambda product: product["category"] == category_value
+    )
+
+    if linked_products:
+        flash(
+            "Неможливо видалити категорію: спочатку змініть категорію "
+            "товарів, які до неї належать.",
+            "error"
+        )
+    else:
+        categories_table.remove(
+            lambda item: item["value"] == category_value
+        )
+        flash("Категорію успішно видалено!", "success")
+
+    return redirect(url_for("products.admin_categories"))

@@ -15,8 +15,11 @@ from wtforms.validators import (
     Length,
     NumberRange,
     ValidationError,
-    Email
+    Email,
+    Regexp
 )
+
+from app.products.database import categories_table
 
 
 def validate_price_precision(form, field):
@@ -38,7 +41,8 @@ class ProductForm(FlaskForm):
             DataRequired(message="Введіть назву товару."),
             Length(
                 min=3,
-                message="Назва повинна містити щонайменше 3 символи."
+                max=120,
+                message="Назва повинна містити від 3 до 120 символів."
             )
         ]
     )
@@ -46,7 +50,11 @@ class ProductForm(FlaskForm):
     content = TextAreaField(
         "Опис товару",
         validators=[
-            DataRequired(message="Введіть опис товару.")
+            DataRequired(message="Введіть опис товару."),
+            Length(
+                max=5000,
+                message="Опис не повинен перевищувати 5000 символів."
+            )
         ]
     )
 
@@ -65,13 +73,7 @@ class ProductForm(FlaskForm):
 
     category = SelectField(
         "Категорія",
-        choices=[
-            ("electronics", "Електроніка"),
-            ("computers", "Комп'ютерна техніка"),
-            ("phones", "Смартфони"),
-            ("accessories", "Аксесуари"),
-            ("other", "Інше")
-        ],
+        choices=[],
         validators=[
             DataRequired(message="Оберіть категорію товару.")
         ]
@@ -99,6 +101,15 @@ class ProductForm(FlaskForm):
     )
 
     submit = SubmitField("Зберегти товар")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.category.choices = [
+            (category["value"], category["name"])
+            for category in categories_table.all()
+        ]
+
 
 class CheckoutForm(FlaskForm):
     customer_name = StringField(
@@ -130,6 +141,10 @@ class CheckoutForm(FlaskForm):
                 min=10,
                 max=30,
                 message="Перевірте номер телефону."
+            ),
+            Regexp(
+                r"^[+0-9() -]+$",
+                message="Номер телефону містить недопустимі символи."
             )
         ]
     )
@@ -143,7 +158,40 @@ class CheckoutForm(FlaskForm):
     )
 
     comment = TextAreaField(
-        "Коментар до замовлення"
+        "Коментар до замовлення",
+        validators=[
+            Length(
+                max=1000,
+                message="Коментар не повинен перевищувати 1000 символів."
+            )
+        ]
     )
 
     submit = SubmitField("Підтвердити замовлення")
+
+class CategoryForm(FlaskForm):
+    name = StringField(
+        "Назва категорії",
+        validators=[
+            DataRequired(message="Введіть назву категорії."),
+            Length(
+                min=2,
+                max=50,
+                message="Назва повинна містити від 2 до 50 символів."
+            )
+        ]
+    )
+
+    value = StringField(
+        "Ідентифікатор категорії",
+        validators=[
+            DataRequired(message="Введіть ідентифікатор категорії."),
+            Length(min=2, max=30),
+            Regexp(
+                r"^[a-z0-9_-]+$",
+                message="Використовуйте лише латинські літери, цифри, дефіс і нижнє підкреслення."
+            )
+        ]
+    )
+
+    submit = SubmitField("Зберегти категорію")

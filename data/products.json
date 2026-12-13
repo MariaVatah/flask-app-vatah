@@ -36,5 +36,27 @@
             "key": "last_product_id",
             "value": 3
         }
+    },
+    "categories": {
+        "1": {
+            "value": "electronics",
+            "name": "\u0415\u043b\u0435\u043a\u0442\u0440\u043e\u043d\u0456\u043a\u0430"
+        },
+        "2": {
+            "value": "computers",
+            "name": "\u041a\u043e\u043c\u043f'\u044e\u0442\u0435\u0440\u043d\u0430 \u0442\u0435\u0445\u043d\u0456\u043a\u0430"
+        },
+        "3": {
+            "value": "phones",
+            "name": "\u0421\u043c\u0430\u0440\u0442\u0444\u043e\u043d\u0438"
+        },
+        "4": {
+            "value": "accessories",
+            "name": "\u0410\u043a\u0441\u0435\u0441\u0443\u0430\u0440\u0438"
+        },
+        "5": {
+            "value": "other",
+            "name": "\u0406\u043d\u0448\u0435"
+        }
     }
 }

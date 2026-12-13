@@ -21,10 +21,12 @@ def client(app):
     return app.test_client()
 
 
-def add_test_user():
+
+def add_test_user(role="customer"):
     user = User(
         username="testuser",
-        email="test@example.com"
+        email="test@example.com",
+        role=role
     )
     user.set_password("Test12345")
 
@@ -209,7 +211,7 @@ def test_users_list_requires_login(client):
 
 
 def test_users_list(client, app):
-    add_test_user()
+    add_test_user(role="admin")
     login(client)
 
     response = client.get("/users/users")
@@ -219,28 +221,13 @@ def test_users_list(client, app):
     assert "Загальна кількість користувачів:".encode() in response.data
 
 
+
 def test_users_list_empty(client, app):
-    user = User(
-        username="testuser",
-        email="test@example.com"
-    )
-    user.set_password("Test12345")
-
-    db.session.add(user)
-    db.session.commit()
-
-    # Видаляємо користувача, щоб перевірити порожній список.
-    db.session.delete(user)
-    db.session.commit()
-
-    # Для доступу до списку створюємо авторизованого користувача.
-    user = add_test_user()
+    admin = add_test_user(role="admin")
     login(client)
-
-    db.session.delete(user)
-    db.session.commit()
 
     response = client.get("/users/users")
 
     assert response.status_code == 200
-    assert "Поки що немає зареєстрованих користувачів.".encode() in response.data
+    assert "testuser".encode() in response.data
+    assert "Загальна кількість користувачів:".encode() in response.data

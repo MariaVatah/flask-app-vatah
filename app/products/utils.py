@@ -3,7 +3,7 @@ import os
 import uuid
 
 from werkzeug.utils import secure_filename
-
+from PIL import Image
 
 UPLOAD_FOLDER = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
@@ -15,16 +15,29 @@ ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg"}
 
 
 def is_valid_image(file_path, extension):
-    with open(file_path, "rb") as file:
-        header = file.read(8)
+    try:
+        with Image.open(file_path) as image:
+            image.verify()
 
-    if extension == "png":
-        return header.startswith(b"\x89PNG\r\n\x1a\n")
+        with Image.open(file_path) as image:
+            width, height = image.size
 
-    if extension in {"jpg", "jpeg"}:
-        return header.startswith(b"\xff\xd8\xff")
+            if width > 5000 or height > 5000:
+                return False
 
-    return False
+            if width < 1 or height < 1:
+                return False
+
+            if extension == "png" and image.format != "PNG":
+                return False
+
+            if extension in {"jpg", "jpeg"} and image.format != "JPEG":
+                return False
+
+        return True
+
+    except (OSError, ValueError):
+        return False
 
 
 def save_product_image(image_file):

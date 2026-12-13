@@ -4,6 +4,7 @@
 
 {% block content %}
 <section class="contact-page">
+
     <p class="eyebrow">
         <span class="status-dot"></span> КАТАЛОГ
     </p>
@@ -18,18 +19,16 @@
     </p>
 
     {% if current_user.is_authenticated and current_user.is_admin %}
-        <p>
+        <div class="product-admin-toolbar">
             <a class="submit-button" href="{{ url_for('products.add_product') }}">
-                Додати товар <span>↗</span>
+                Додати товар ↗
             </a>
-        </p>
+        </div>
     {% endif %}
 
-    
-    <!-- Пошук, фільтрація та сортування -->
     <form method="GET"
-        action="{{ url_for('products.list_products') }}"
-        class="product-filters">
+          action="{{ url_for('products.list_products') }}"
+          class="product-filters">
 
         <input
             type="text"
@@ -42,9 +41,9 @@
         <select name="category" class="product-filter-control">
             <option value="">Усі категорії</option>
             {% for category in categories %}
-                <option value="{{ category }}"
-                    {% if selected_category == category %}selected{% endif %}>
-                    {{ category }}
+                <option value="{{ category.value }}"
+                    {% if selected_category == category.value %}selected{% endif %}>
+                    {{ category.name }}
                 </option>
             {% endfor %}
         </select>
@@ -68,18 +67,20 @@
     </form>
 
     <a href="{{ url_for('products.list_products') }}"
-    class="product-reset-link">
+       class="product-reset-link">
         Скинути фільтри
     </a>
-
 
     <p class="product-count">
         Знайдено товарів: <strong>{{ total_products }}</strong>
     </p>
 
     <div class="products">
+
         {% for product in products %}
+
             <article class="product">
+
                 {% if product.image %}
                     <img
                         src="{{ url_for('products.static', filename=product.image) }}"
@@ -97,10 +98,21 @@
                 {% endif %}
 
                 <h3>{{ product.name }}</h3>
+
                 <p>{{ product.content }}</p>
-                <p><strong>Категорія:</strong> {{ product.category }}</p>
-                <p><strong>Ціна:</strong> {{ "%.2f"|format(product.price|float) }}</p>
+
+                <p>
+                    <strong>Категорія:</strong>
+                    {{ category_names.get(product.category, product.category) }}
+                </p>
+
+                <p>
+                    <strong>Ціна:</strong>
+                    {{ "%.2f"|format(product.price|float) }} грн
+                </p>
+
                 <p><strong>Кількість:</strong> {{ product.quantity }}</p>
+
                 <p><strong>Дата додавання:</strong> {{ product.created_at }}</p>
 
                 <div class="product-card-actions">
@@ -112,43 +124,55 @@
                         Детальніше →
                     </a>
 
-                    {% if product.quantity > 0 %}
-                        {% if current_user.is_authenticated %}
-                            <form
-                                method="POST"
-                                action="{{ url_for('products.add_to_cart', product_id=product.id) }}"
-                                class="product-card-cart-form"
-                            >
-                                <input type="hidden" name="quantity" value="1">
-                                <input type="hidden" name="source" value="catalog">
+                    {% if not current_user.is_authenticated or not current_user.is_admin %}
 
-                                <button type="submit" class="product-buy-button">
-                                    До кошика +
-                                </button>
-                            </form>
+                        {% if product.quantity > 0 %}
+
+                            {% if current_user.is_authenticated %}
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('products.add_to_cart', product_id=product.id) }}"
+                                    class="product-card-cart-form"
+                                >
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="source" value="catalog">
+
+                                    <button type="submit" class="product-buy-button">
+                                        До кошика +
+                                    </button>
+                                </form>
+                            {% else %}
+                                <a
+                                    class="product-buy-button"
+                                    href="{{ url_for('users.login') }}"
+                                >
+                                    Увійти для покупки
+                                </a>
+                            {% endif %}
+
                         {% else %}
-                            <a
-                                class="product-buy-button"
-                                href="{{ url_for('users.login') }}"
-                            >
-                                Увійти для покупки
-                            </a>
+                            <span class="product-out-of-stock">
+                                Немає в наявності
+                            </span>
                         {% endif %}
-                    {% else %}
-                        <span class="product-out-of-stock">
-                            Немає в наявності
-                        </span>
+                        
                     {% endif %}
 
                 </div>
+
             </article>
+
         {% else %}
+
             <p>За вашим запитом товарів не знайдено.</p>
+
         {% endfor %}
+
     </div>
 
     {% if total_pages > 1 %}
         <div class="pagination">
+
             {% if page > 1 %}
                 <a href="{{ url_for('products.list_products',
                     page=page-1, q=search_query,
@@ -168,7 +192,9 @@
                     Наступна →
                 </a>
             {% endif %}
+
         </div>
     {% endif %}
+
 </section>
 {% endblock %}

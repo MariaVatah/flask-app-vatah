@@ -32,44 +32,60 @@
 
       {% if current_user.is_authenticated %}
 
-        <a class="nav-link-custom {% if request.endpoint in ['products.view_cart', 'products.update_cart_item', 'products.remove_cart_item'] %}active{% endif %}"
-           href="{{ url_for('products.view_cart') }}">
-          Кошик <span>04</span>
-        </a>
-
         {% if current_user.is_admin %}
+          <a class="nav-link-custom {% if request.endpoint in ['products.admin_categories', 'products.add_category', 'products.edit_category'] %}active{% endif %}"
+            href="{{ url_for('products.admin_categories') }}">
+            Категорії <span>04</span>
+          </a>
           <a class="nav-link-custom {% if request.endpoint in ['products.admin_orders', 'products.update_order_status', 'products.order_detail'] %}active{% endif %}"
              href="{{ url_for('products.admin_orders') }}">
             Замовлення <span>05</span>
           </a>
+
+          <a class="nav-link-custom {% if request.endpoint == 'users.users_list' %}active{% endif %}"
+             href="{{ url_for('users.users_list') }}">
+            Користувачі <span>06</span>
+          </a>
+
+          <a class="nav-link-custom {% if request.endpoint == 'users.profile' %}active{% endif %}"
+             href="{{ url_for('users.profile') }}">
+            Профіль <span>07</span>
+          </a>
+
+          <form method="POST"
+                action="{{ url_for('users.logout') }}"
+                class="d-inline">
+            <button type="submit" class="nav-link-custom nav-logout">
+              Вийти <span>08</span>
+            </button>
+          </form>
+
         {% else %}
+
+          <a class="nav-link-custom {% if request.endpoint in ['products.view_cart', 'products.update_cart_item', 'products.remove_cart_item'] %}active{% endif %}"
+             href="{{ url_for('products.view_cart') }}">
+            Кошик <span>04</span>
+          </a>
+
           <a class="nav-link-custom {% if request.endpoint in ['products.order_history', 'products.order_detail'] %}active{% endif %}"
              href="{{ url_for('products.order_history') }}">
             Замовлення <span>05</span>
           </a>
-        {% endif %}
 
-        <a class="nav-link-custom {% if request.endpoint == 'users.profile' %}active{% endif %}"
-           href="{{ url_for('users.profile') }}">
-          Профіль <span>06</span>
-        </a>
-
-        {% if current_user.is_admin %}
-
-          <a class="nav-link-custom {% if request.endpoint == 'users.users_list' %}active{% endif %}"
-             href="{{ url_for('users.users_list') }}">
-            Користувачі <span>07</span>
+          <a class="nav-link-custom {% if request.endpoint == 'users.profile' %}active{% endif %}"
+             href="{{ url_for('users.profile') }}">
+            Профіль <span>06</span>
           </a>
 
-        {% endif %}
+          <form method="POST"
+                action="{{ url_for('users.logout') }}"
+                class="d-inline">
+            <button type="submit" class="nav-link-custom nav-logout">
+              Вийти <span>07</span>
+            </button>
+          </form>
 
-        <form method="POST"
-              action="{{ url_for('users.logout') }}"
-              class="d-inline">
-          <button type="submit" class="nav-link-custom nav-logout">
-            Вийти <span>{% if current_user.is_admin %}08{% else %}07{% endif %}</span>
-          </button>
-        </form>
+        {% endif %}
 
       {% else %}
 
@@ -84,7 +100,7 @@
         </a>
 
       {% endif %}
-      
+
       <div class="nav-theme-switcher">
 
         <form method="POST" action="{{ url_for('users.change_theme') }}">

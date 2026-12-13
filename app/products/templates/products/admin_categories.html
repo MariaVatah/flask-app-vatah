@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Керування категоріями{% endblock %}
+
+{% block content %}
+<section class="contact-page">
+    <p class="eyebrow">
+        <span class="status-dot"></span> АДМІНІСТРУВАННЯ
+    </p>
+
+    <div class="contact-heading-row">
+        <h1>Керування<br><span class="headline-accent">категоріями.</span></h1>
+        <div class="contact-number mono">ADMIN — CATEGORIES</div>
+    </div>
+
+    <p class="contact-lead">
+        Створення, редагування та видалення категорій товарів.
+    </p>
+
+    <p>
+        <a class="submit-button" href="{{ url_for('products.add_category') }}">
+            Додати категорію <span>↗</span>
+        </a>
+    </p>
+
+    <div class="table-responsive category-table-wrapper">
+        <table class="category-table">
+            <thead>
+                <tr>
+                    <th>Назва категорії</th>
+                    <th>Ідентифікатор</th>
+                    <th>Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for category in categories %}
+                <tr>
+                    <td>{{ category.name }}</td>
+                    <td><code>{{ category.value }}</code></td>
+                    <td>
+                        <a href="{{ url_for(
+                            'products.edit_category',
+                            category_value=category.value
+                        ) }}">Редагувати</a>
+
+                        <form method="POST"
+                              action="{{ url_for(
+                                  'products.delete_category',
+                                  category_value=category.value
+                              ) }}"
+                              style="display:inline;"
+                              onsubmit="return confirm('Видалити цю категорію?');">
+                            <button type="submit" class="btn btn-link">
+                                Видалити
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3">Категорій поки немає.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <a href="{{ url_for('products.list_products') }}" class="product-reset-link">
+        ← Повернутися до каталогу
+    </a>
+</section>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="contact-page">
+    <p class="eyebrow">
+        <span class="status-dot"></span> АДМІНІСТРУВАННЯ
+    </p>
+
+    <div class="contact-heading-row">
+        <h1>{{ title }}</h1>
+        <div class="contact-number mono">ADMIN — CATEGORY</div>
+    </div>
+
+    <p class="contact-lead">
+        Заповніть інформацію про категорію товарів.
+    </p>
+
+    <form method="POST" class="contact-form category-form">
+        {{ form.hidden_tag() }}
+
+        <div class="form-group">
+            {{ form.name.label }}
+            {{ form.name(class="form-control", placeholder="Наприклад, Побутова техніка") }}
+            {% for error in form.name.errors %}
+                <small class="text-danger">{{ error }}</small>
+            {% endfor %}
+        </div>
+
+        <div class="form-group">
+            {{ form.value.label }}
+            {{ form.value(class="form-control", placeholder="Наприклад, home_appliances") }}
+            {% for error in form.value.errors %}
+                <small class="text-danger">{{ error }}</small>
+            {% endfor %}
+            <small>Латинські літери, цифри, дефіс або нижнє підкреслення.</small>
+        </div>
+
+        {{ form.submit(class="submit-button") }}
+    </form>
+
+    <a href="{{ url_for('products.admin_categories') }}"
+       class="product-reset-link">
+        ← Назад до категорій
+    </a>
+</section>
+{% endblock %}

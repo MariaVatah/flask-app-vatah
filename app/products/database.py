@@ -15,5 +15,17 @@ db = TinyDB(DATABASE_PATH, indent=4)
 
 products_table = db.table("products")
 metadata_table = db.table("metadata")
+categories_table = db.table("categories")
 
 ProductQuery = Query()
+
+DEFAULT_CATEGORIES = [
+    {"value": "electronics", "name": "Електроніка"},
+    {"value": "computers", "name": "Комп'ютерна техніка"},
+    {"value": "phones", "name": "Смартфони"},
+    {"value": "accessories", "name": "Аксесуари"},
+    {"value": "other", "name": "Інше"},
+]
+
+if len(categories_table) == 0:
+    categories_table.insert_multiple(DEFAULT_CATEGORIES)
