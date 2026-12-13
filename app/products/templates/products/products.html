@@ -17,11 +17,13 @@
         Каталог товарів із можливістю пошуку, фільтрації та сортування.
     </p>
 
-    <p>
-        <a class="submit-button" href="{{ url_for('products.add_product') }}">
-            Додати товар <span>↗</span>
-        </a>
-    </p>
+    {% if current_user.is_authenticated and current_user.is_admin %}
+        <p>
+            <a class="submit-button" href="{{ url_for('products.add_product') }}">
+                Додати товар <span>↗</span>
+            </a>
+        </p>
+    {% endif %}
 
     
     <!-- Пошук, фільтрація та сортування -->

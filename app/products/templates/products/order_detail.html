@@ -18,7 +18,6 @@
         </span>
     </div>
 
-    <!-- Інформація про замовлення -->
     <section class="order-info-panel">
 
         <div class="order-section-heading">
@@ -68,7 +67,6 @@
         </div>
     </section>
 
-    <!-- Товари -->
     <section class="order-products-section">
 
         <div class="order-section-heading">
@@ -121,8 +119,8 @@
         <strong>{{ "%.2f"|format(order.total_price) }} грн</strong>
     </div>
 
-    <a class="order-back-link" href="{{ url_for('products.order_history') }}">
-        ← Повернутися до історії замовлень
+    <a href="{{ back_url }}" class="order-back-link">
+        ← Повернутися до замовлень
     </a>
 
 </section>

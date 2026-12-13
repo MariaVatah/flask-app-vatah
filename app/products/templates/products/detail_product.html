@@ -97,33 +97,35 @@
         </div>
     </div>
 
-    <div class="product-actions">
+    {% if current_user.is_authenticated and current_user.is_admin %}
+        <div class="product-actions">
 
-        <a
-            class="submit-button"
-            href="{{ url_for('products.edit_product', product_id=product.id) }}"
-        >
-            Редагувати товар ↗
-        </a>
+            <a
+                class="submit-button"
+                href="{{ url_for('products.edit_product', product_id=product.id) }}"
+            >
+                Редагувати товар ↗
+            </a>
 
-        <form
-            method="POST"
-            action="{{ url_for('products.delete_product', product_id=product.id) }}"
-            onsubmit="return confirm('Ви впевнені, що хочете видалити цей товар?');"
-        >
-            <button type="submit" class="delete-button">
-                Видалити ✕
-            </button>
-        </form>
+            <form
+                method="POST"
+                action="{{ url_for('products.delete_product', product_id=product.id) }}"
+                onsubmit="return confirm('Ви впевнені, що хочете видалити цей товар?');"
+            >
+                <button type="submit" class="delete-button">
+                    Видалити ✕
+                </button>
+            </form>
 
-        <a
-            class="text-link"
-            href="{{ url_for('products.list_products') }}"
-        >
-            ← Повернутися до каталогу
-        </a>
+            <a
+                class="text-link"
+                href="{{ url_for('products.list_products') }}"
+            >
+                ← Повернутися до каталогу
+            </a>
 
-    </div>
+        </div>
+    {% endif %}
 
 </section>
 {% endblock %}

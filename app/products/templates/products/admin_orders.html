@@ -1,0 +1,151 @@
+
+{% extends "base.html" %}
+
+{% block title %}Керування замовленнями{% endblock %}
+
+{% block content %}
+
+<section class="admin-orders">
+
+    <div class="admin-orders-header">
+        <div>
+            <p class="eyebrow">
+                <span class="status-dot"></span>
+                АДМІНІСТРУВАННЯ / ЗАМОВЛЕННЯ
+            </p>
+
+            <h1>Усі<br><span class="headline-accent">замовлення.</span></h1>
+        </div>
+
+        <div class="admin-orders-count">
+            {{ orders|length }} — ORDERS
+        </div>
+    </div>
+
+    {% if orders %}
+
+        {% for order in orders %}
+
+            <article class="admin-order-card">
+
+                <div class="admin-order-top">
+                    <div>
+                        <span class="admin-order-number">
+                            ЗАМОВЛЕННЯ №{{ order.id }}
+                        </span>
+
+                        <h2 class="admin-order-name">
+                            {{ order.customer_name }}
+                        </h2>
+                    </div>
+
+                    <div class="admin-order-price">
+                        {{ "%.2f"|format(order.total_price) }} грн
+                    </div>
+                </div>
+
+                <div class="admin-order-info">
+                    <div>
+                        <span>Користувач</span>
+                        <strong>{{ order.user.username }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Email</span>
+                        <strong>{{ order.email }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Дата оформлення</span>
+                        <strong>
+                            {{ order.created_at.strftime("%d.%m.%Y %H:%M") }}
+                        </strong>
+                    </div>
+                </div>
+
+                <div class="admin-order-bottom">
+
+                    <div class="admin-order-status">
+
+                        <label for="status-{{ order.id }}">
+                            Статус замовлення:
+                        </label>
+
+                        <form
+                            method="POST"
+                            action="{{ url_for('products.update_order_status', order_id=order.id) }}"
+                        >
+                            <select
+                                name="status"
+                                id="status-{{ order.id }}"
+                                onchange="this.form.submit()"
+                                aria-label="Змінити статус замовлення №{{ order.id }}"
+                            >
+                                <option value="new"
+                                    {% if order.status == "new" %}selected{% endif %}>
+                                    Нове
+                                </option>
+
+                                <option value="processing"
+                                    {% if order.status == "processing" %}selected{% endif %}>
+                                    В обробці
+                                </option>
+
+                                <option value="shipped"
+                                    {% if order.status == "shipped" %}selected{% endif %}>
+                                    Відправлено
+                                </option>
+
+                                <option value="completed"
+                                    {% if order.status == "completed" %}selected{% endif %}>
+                                    Виконано
+                                </option>
+
+                                <option value="cancelled"
+                                    {% if order.status == "cancelled" %}selected{% endif %}>
+                                    Скасовано
+                                </option>
+                            </select>
+                        </form>
+
+                        <span class="admin-status-badge status-{{ order.status }}">
+                            {% if order.status == "new" %}
+                                Нове
+                            {% elif order.status == "processing" %}
+                                В обробці
+                            {% elif order.status == "shipped" %}
+                                Відправлено
+                            {% elif order.status == "completed" %}
+                                Виконано
+                            {% elif order.status == "cancelled" %}
+                                Скасовано
+                            {% endif %}
+                        </span>
+
+                    </div>
+
+                    <a
+                        class="admin-order-details"
+                        href="{{ url_for('products.order_detail', order_id=order.id, source='admin') }}"
+                    >
+                        Переглянути деталі →
+                    </a>
+
+                </div>
+
+            </article>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="admin-orders-empty">
+            <h2>Замовлень поки немає</h2>
+            <p>Тут відображатимуться всі замовлення покупців.</p>
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

@@ -48,7 +48,7 @@
 
                         <a
                             class="cart-view-link"
-                            href="{{ url_for('products.order_detail', order_id=order.id) }}"
+                            href="{{ url_for('products.order_detail', order_id=order.id, source='user') }}"
                         >
                             Детальніше про замовлення →
                         </a>

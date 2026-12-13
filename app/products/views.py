@@ -20,7 +20,7 @@ from app.products import products_bp
 from app.products.database import products_table, metadata_table, ProductQuery
 from app.products.forms import ProductForm, CheckoutForm
 from app.products.utils import save_product_image
-
+from app.users.decorators import admin_required
 
 @products_bp.route("/product")
 @products_bp.route("/products/")
@@ -84,6 +84,7 @@ def list_products():
     )
 
 @products_bp.route("/product/add", methods=["GET", "POST"])
+@admin_required
 def add_product():
     form = ProductForm()
 
@@ -147,6 +148,7 @@ def add_product():
     )
 
 @products_bp.route("/product/<int:product_id>/edit", methods=["GET", "POST"])
+@admin_required
 def edit_product(product_id):
     product = products_table.get(
         lambda item: item["id"] == product_id
@@ -200,6 +202,7 @@ def edit_product(product_id):
     )
 
 @products_bp.route("/product/<int:product_id>/delete", methods=["POST"])
+@admin_required
 def delete_product(product_id):
     product = products_table.get(
         lambda item: item["id"] == product_id
@@ -531,12 +534,65 @@ def order_history():
 @products_bp.route("/orders/<int:order_id>")
 @login_required
 def order_detail(order_id):
-    order = Order.query.filter_by(
-        id=order_id,
-        user_id=current_user.id
-    ).first_or_404()
+    order = Order.query.get_or_404(order_id)
+
+    if order.user_id != current_user.id and not current_user.is_admin:
+        abort(403)
+
+    source = request.args.get("source", "user")
+
+    if source == "admin" and current_user.is_admin:
+        back_url = url_for("products.admin_orders")
+    else:
+        back_url = url_for("products.order_history")
 
     return render_template(
         "products/order_detail.html",
-        order=order
+        order=order,
+        back_url=back_url
     )
+
+@products_bp.route("/admin/orders")
+@admin_required
+def admin_orders():
+    orders = Order.query.order_by(
+        Order.created_at.desc()
+    ).all()
+
+    return render_template(
+        "products/admin_orders.html",
+        orders=orders
+    )
+
+
+@products_bp.route(
+    "/admin/orders/<int:order_id>/status",
+    methods=["POST"]
+)
+@admin_required
+def update_order_status(order_id):
+    order = Order.query.get_or_404(order_id)
+
+    allowed_statuses = {
+        "new",
+        "processing",
+        "shipped",
+        "completed",
+        "cancelled"
+    }
+
+    new_status = request.form.get("status")
+
+    if new_status not in allowed_statuses:
+        flash("Некоректний статус замовлення.", "error")
+        return redirect(url_for("products.admin_orders"))
+
+    order.status = new_status
+    db.session.commit()
+
+    flash(
+        f"Статус замовлення №{order.id} оновлено.",
+        "success"
+    )
+
+    return redirect(url_for("products.admin_orders"))

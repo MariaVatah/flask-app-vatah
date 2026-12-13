@@ -10,6 +10,13 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(120), nullable=False, unique=True)
     password = db.Column(db.String(255), nullable=False)
 
+    role = db.Column(
+        db.String(20),
+        nullable=False,
+        default="customer",
+        server_default="customer"
+    )
+
     posts = db.relationship(
         "Post",
         back_populates="user",
@@ -28,6 +35,10 @@ class User(UserMixin, db.Model):
         cascade="all, delete-orphan"
     )
 
+    @property
+    def is_admin(self):
+        return self.role == "admin"
+
     def set_password(self, password):
         self.password = bcrypt.generate_password_hash(password).decode("utf-8")
 
@@ -35,4 +46,4 @@ class User(UserMixin, db.Model):
         return bcrypt.check_password_hash(self.password, password)
 
     def __repr__(self):
-        return f"<User {self.username}>"
+        return f"<User {self.username} role={self.role}>"

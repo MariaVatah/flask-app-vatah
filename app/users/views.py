@@ -20,7 +20,7 @@ from app import db
 from app.users import users_bp
 from app.users.models import User
 from app.forms import RegistrationForm, LoginForm
-
+from app.users.decorators import admin_required
 
 @users_bp.route("/hi/<string:name>")
 def greetings(name):
@@ -244,7 +244,7 @@ def logout():
     return redirect(url_for("users.login"))
 
 @users_bp.route("/users")
-@login_required
+@admin_required
 def users_list():
     users = User.query.order_by(User.id.asc()).all()
     users_count = len(users)
